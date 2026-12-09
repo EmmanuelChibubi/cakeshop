@@ -1,0 +1,54 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Messack Bakes · Artisan &amp; Corporate Cake Studio{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="logo" href="{% url 'home' %}">🎂 Messack <span>Bakes</span></a>
+    <div class="header-actions">
+      <a class="cart-pill mobile-cart" href="{% url 'cart' %}">Cart ({{ cart_count }})</a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu ☰</button>
+    </div>
+    <nav class="site-nav" id="site-nav">
+      <a href="{% url 'home' %}">Cakes</a>
+      <a href="{% url 'design' %}">3D Studio</a>
+      <a href="{% url 'inspo' %}">Send Inspo</a>
+      <a href="{% url 'gallery' %}">Gallery</a>
+      <a href="{% url 'about' %}">About Us</a>
+      <a href="{% url 'track' %}">Track Order</a>
+      <a class="cart-pill desktop-cart" href="{% url 'cart' %}">Cart ({{ cart_count }})</a>
+    </nav>
+  </div>
+</header>
+<main>
+  {% for m in messages %}<div class="msg">{{ m }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>© Messack Bakes · Bespoke Cakes &amp; Corporate Event Catering</span>
+    <div class="footer-links">
+      <a href="{% url 'about' %}">About Us</a>
+      <a href="{% url 'gallery' %}">Event Gallery</a>
+      <a href="{% url 'inspo' %}">Request Quote</a>
+      <a href="{% url 'track' %}">Track Order</a>
+    </div>
+  </div>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="{% static 'cake.js' %}"></script>
+<script>
+(function(){
+  const btn=document.getElementById("nav-toggle"),nav=document.getElementById("site-nav");
+  if(btn&&nav){btn.addEventListener("click",()=>{const o=nav.classList.toggle("open");btn.setAttribute("aria-expanded",o?"true":"false");});}
+})();
+</script>
+{% block js %}{% endblock %}
+</body>
+</html>

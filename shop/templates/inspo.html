@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Send Cake Inspo</h1>
+<p>Upload a reference photo or describe the kind of cake you want. Our baker will review your request, price it, and notify you by SMS and email so you can pay once quoted.</p>
+<form method="post" enctype="multipart/form-data" class="panel">
+  {% csrf_token %}
+  <label>Name<input name="name" value="{{ request.POST.name|default:'' }}" required></label>
+  <label>Phone (mobile money number)<input name="phone" value="{{ request.POST.phone|default:'' }}" required></label>
+  <label>Email (optional, for quote &amp; status updates)<input type="email" name="email" value="{{ request.POST.email|default:'' }}"></label>
+  <label>Inspo photo (optional)<input type="file" name="inspo_image" accept="image/*"></label>
+  <label>Kind of cake you want (flavour, tiers, colours, inscription, servings)
+    <textarea name="cake_details" rows="4" placeholder="e.g. 2-tier vanilla &amp; chocolate marble cake, pastel sage buttercream, gold Happy 30th topper, serves 35">{{ request.POST.cake_details|default:'' }}</textarea>
+  </label>
+  <label>Date needed<input type="date" name="needed_on" min="{{ earliest }}" value="{{ request.POST.needed_on|default:'' }}" required></label>
+  <label>Time needed<input type="time" name="needed_time" value="{{ request.POST.needed_time|default:'12:00' }}" required></label>
+  <label><input type="checkbox" name="pickup" id="pickup" value="1" style="width:auto" {% if request.POST.pickup == "1" %}checked{% endif %}> I will collect it (free pickup)</label>
+  <div id="delivery-fields">
+    {% if zones %}
+    <label>Delivery location / zone
+      <select name="delivery_zone" id="delivery_zone">
+        <option value="" data-fee="0">-- Select a delivery zone --</option>
+        {% for z in zones %}
+        <option value="{{ z.id }}" data-fee="{{ z.fee }}" {% if request.POST.delivery_zone == z.id|stringformat:"s" %}selected{% endif %}>{{ z.name }} — K{{ z.fee|floatformat:0 }}{% if z.description %} ({{ z.description }}){% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <label>Delivery address<textarea name="address" id="address">{{ request.POST.address|default:'' }}</textarea></label>
+  </div>
+  <p>Cake price: <b>Quoted after review</b> · Delivery fee: <b>K<span id="delivery-fee">0.00</span></b></p>
+  <button class="btn">Submit inspo for quote</button>
+</form>
+{% endblock %}
+{% block js %}
+<script>
+(function(){
+  const pickup = document.getElementById("pickup");
+  const zone = document.getElementById("delivery_zone");
+  const fields = document.getElementById("delivery-fields");
+  const feeEl = document.getElementById("delivery-fee");
+  function update(){
+    const isPickup = pickup.checked;
+    fields.style.display = isPickup ? "none" : "block";
+    const opt = zone ? zone.selectedOptions[0] : null;
+    const fee = (!isPickup && opt) ? parseFloat(opt.dataset.fee || "0") : 0;
+    feeEl.textContent = fee.toFixed(2);
+  }
+  pickup.addEventListener("change", update);
+  if (zone) zone.addEventListener("change", update);
+  update();
+})();
+</script>
+{% endblock %}

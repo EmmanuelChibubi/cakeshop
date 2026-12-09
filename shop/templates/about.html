@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}About Us · Messack Bakes{% endblock %}
+{% block content %}
+<div class="hero">
+  <span class="eyebrow">About Messack Bakes</span>
+  <h1>Crafted for milestones.<br>Built for reliability.</h1>
+  <p class="lead">Messack Bakes is a bespoke cake studio and corporate catering patisserie in Lusaka. We pair small-batch artisan baking with dependable scheduling, location-based delivery, and custom quote workflows tailored for both private celebrations and corporate events.</p>
+  <div class="btn-row">
+    <a class="btn" href="{% url 'inspo' %}">Send Event Inspo</a>
+    <a class="btn btn-alt" href="{% url 'gallery' %}">View Past Events</a>
+  </div>
+</div>
+
+<section class="section">
+  <div class="pillars">
+    <div class="pillar">
+      <h3>Corporate &amp; Executive Events</h3>
+      <p>Product launches, annual galas, boardroom anniversaries, and staff appreciation events—crafted cleanly to brand colours and delivered on schedule.</p>
+    </div>
+    <div class="pillar">
+      <h3>Custom Inspo to Quote</h3>
+      <p>Upload your reference image and event brief with the exact date and time you need it. Our bakers review, price transparently, and notify you by SMS &amp; email once ready to pay.</p>
+    </div>
+    <div class="pillar">
+      <h3>Interactive 3D Studio</h3>
+      <p>Preview custom tiers, sponge flavours, frosting shades, and toppers in 3D before placing an order—or choose directly from our signature range.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>How custom &amp; corporate orders work</h2>
+  </div>
+  <div class="pillars">
+    <div class="pillar">
+      <h3>1. Share Your Brief</h3>
+      <p>Select a signature cake, design one in 3D, or send an inspo photo with guest count, colours, and delivery time.</p>
+    </div>
+    <div class="pillar">
+      <h3>2. Transparent Pricing</h3>
+      <p>Custom inspo orders are reviewed and priced by our head baker with clear delivery zone fees before you pay.</p>
+    </div>
+    <div class="pillar">
+      <h3>3. Track &amp; Receive</h3>
+      <p>Get automatic SMS and email updates as your order moves from quote to baking, ready, and delivered.</p>
+    </div>
+  </div>
+</section>
+
+{% if zones %}
+<section class="section">
+  <div class="section-head">
+    <h2>Lusaka Delivery Zones &amp; Fees</h2>
+    <span class="card-meta">Free bakery pickup also available</span>
+  </div>
+  <div class="zone-list">
+    {% for z in zones %}
+    <div class="zone-chip">
+      <strong>{{ z.name }}</strong>
+      <span>K{{ z.fee|floatformat:0 }}</span>
+      {% if z.description %}<small>{{ z.description }}</small>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <div class="corp-banner">
+    <div>
+      <h2>Planning a corporate function or event?</h2>
+      <p>Explore {{ gallery_count }} showcased builds from recent events or submit your event inspo and delivery time for a tailored quote.</p>
+    </div>
+    <a class="btn" href="{% url 'inspo' %}">Request Event Quote</a>
+  </div>
+</section>
+{% endblock %}

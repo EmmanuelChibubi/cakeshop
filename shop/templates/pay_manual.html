@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block content %}<h1>Order {{ o.number }} saved</h1><p>Total <b>K{{ o.total }}</b>. Online payment is not configured yet, so pay by mobile money or on delivery and quote your order number.</p><a class="btn" href="{% url 'track' %}?number={{ o.number }}&phone={{ o.phone }}">Track this order</a>{% endblock %}

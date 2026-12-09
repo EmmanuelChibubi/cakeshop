@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block content %}<div class="split"><div id="cake" class="stage"></div><form method="post" action="{% url 'cart_add' %}" class="panel">{% csrf_token %}<h2>Design your cake</h2>
+<label>Tiers<select name="tiers" id="tiers"><option>1</option><option selected>2</option><option>3</option></select></label>
+<label>Flavour<select name="flavour" id="flavour">{% for k,v in flavours.items %}<option value="{{ k }}" data-c="{{ v.0 }}" data-x="{{ v.1 }}">{{ k|title }}</option>{% endfor %}</select></label>
+<label>Frosting colour<input type="color" name="frosting" id="frosting" value="#ffffff"></label>
+<label>Topper<select name="topper" id="topper">{% for k,v in toppers.items %}<option value="{{ k }}" data-x="{{ v }}">{{ k|title }}</option>{% endfor %}</select></label>
+<label>Message on cake<input name="note" maxlength="80"></label><h2>K<span id="price"></span></h2><button class="btn">Add to cart</button></form></div>{% endblock %}
+{% block js %}<script>
+const T={{ tier_price|floatformat:0 }},q=i=>document.getElementById(i);
+const b=mountCake(q("cake"),{tiers:2,sponge:"#f3e5ab",frosting:"#fff",topper:"none"});
+function up(){const f=q("flavour").selectedOptions[0],t=q("topper").selectedOptions[0],n=+q("tiers").value;
+b({tiers:n,sponge:f.dataset.c,frosting:q("frosting").value,topper:t.value});q("price").textContent=T*n+ +f.dataset.x+ +t.dataset.x}
+["tiers","flavour","frosting","topper"].forEach(i=>q(i).addEventListener("input",up));up()</script>{% endblock %}

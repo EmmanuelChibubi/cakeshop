@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Events &amp; Order Gallery · Messack Bakes{% endblock %}
+{% block content %}
+<div class="hero">
+  <span class="eyebrow">Portfolio &amp; Catering</span>
+  <h1>Events &amp; Past Orders</h1>
+  <p class="lead">A curated showcase of corporate galas, brand launches, weddings, and custom celebration cakes crafted by Messack Bakes.</p>
+  <div class="btn-row">
+    <a class="btn" href="{% url 'inspo' %}">Request a Similar Cake</a>
+    <a class="btn btn-alt" href="{% url 'design' %}">Open 3D Studio</a>
+  </div>
+</div>
+
+<div class="pill-bar">
+  <a class="pill {% if not active_category %}on{% endif %}" href="{% url 'gallery' %}">All</a>
+  {% for code, label in categories %}
+  <a class="pill {% if active_category == code %}on{% endif %}" href="{% url 'gallery' %}?category={{ code }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="grid">
+  {% for item in items %}
+  <article class="card gallery-card" data-img="{{ item.image.url }}" data-title="{{ item.title }}" data-cat="{{ item.get_category_display }}" data-client="{{ item.client_or_event }}" data-desc="{{ item.description }}">
+    <img class="card-img" src="{{ item.image.url }}" alt="{{ item.title }}">
+    <span class="badge">{{ item.get_category_display }}</span>
+    <b>{{ item.title }}</b>
+    {% if item.client_or_event %}<small class="card-meta">{{ item.client_or_event }}{% if item.event_date %} · {{ item.event_date|date:"M Y" }}{% endif %}</small>{% endif %}
+    {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+  </article>
+  {% empty %}
+  <p>No gallery items in this category yet. <a href="{% url 'gallery' %}">Show all</a></p>
+  {% endfor %}
+</div>
+
+<section class="section">
+  <div class="corp-banner">
+    <div>
+      <h2>Have an event brief or inspiration photo?</h2>
+      <p>Send your reference image, date, and delivery time—we'll review and quote your bespoke cake before payment.</p>
+    </div>
+    <a class="btn" href="{% url 'inspo' %}">Send Cake Inspo</a>
+  </div>
+</section>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+  <div class="lightbox-box">
+    <img id="lb-img" src="" alt="">
+    <span class="badge" id="lb-cat"></span>
+    <h2 id="lb-title" style="margin-bottom:6px"></h2>
+    <p class="card-meta" id="lb-client"></p>
+    <p id="lb-desc"></p>
+    <div class="btn-row">
+      <a class="btn" href="{% url 'inspo' %}">Request Similar Cake</a>
+      <button type="button" class="btn btn-alt" id="lb-close">Close</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block js %}
+<script>
+(function(){
+  const lb=document.getElementById("lightbox"),img=document.getElementById("lb-img"),title=document.getElementById("lb-title"),cat=document.getElementById("lb-cat"),client=document.getElementById("lb-client"),desc=document.getElementById("lb-desc"),closeBtn=document.getElementById("lb-close");
+  document.querySelectorAll(".gallery-card").forEach(c=>{
+    c.addEventListener("click",()=>{
+      img.src=c.dataset.img;img.alt=c.dataset.title;
+      cat.textContent=c.dataset.cat;title.textContent=c.dataset.title;
+      client.textContent=c.dataset.client||"";desc.textContent=c.dataset.desc||"";
+      lb.classList.add("open");
+    });
+  });
+  function close(){lb.classList.remove("open");}
+  closeBtn.addEventListener("click",close);
+  lb.addEventListener("click",e=>{if(e.target===lb)close();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
+})();
+</script>
+{% endblock %}

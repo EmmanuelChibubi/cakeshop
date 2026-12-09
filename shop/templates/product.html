@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="split">
+  <div id="cake" class="stage" data-cfg='{{ cfg }}'></div>
+  <div class="panel">
+    {% if p.image %}<img class="product-photo" src="{{ p.image.url }}" alt="{{ p.name }}">{% endif %}
+    <h1>{{ p.name }}</h1>
+    <p>{{ p.description }}</p>
+    <h2>K{{ p.price|floatformat:0 }}</h2>
+    <form method="post" action="{% url 'cart_add' %}">
+      {% csrf_token %}
+      <input type="hidden" name="slug" value="{{ p.slug }}">
+      <label>Message on cake (optional)<input name="note" maxlength="80"></label>
+      <button class="btn">Add to cart</button>
+    </form>
+    <p><small>Drag the 3D cake to rotate, or <a href="{% url 'inspo' %}">send custom inspo</a> for a tailored quote.</small></p>
+  </div>
+</div>
+{% endblock %}
+{% block js %}<script>const e=document.getElementById("cake");mountCake(e,JSON.parse(e.dataset.cfg))</script>{% endblock %}

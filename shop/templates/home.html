@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="hero">
+  <span class="eyebrow">Bespoke Patisserie &amp; Corporate Catering</span>
+  <h1>Cakes you can spin<br>before you buy.</h1>
+  <p class="lead">Browse signature cakes, design your own tier by tier in 3D, or send an inspo photo with your event date and time for a tailored quote.</p>
+  <div class="btn-row">
+    <a class="btn" href="{% url 'design' %}">Design your cake</a>
+    <a class="btn btn-alt" href="{% url 'inspo' %}">Send cake inspo</a>
+    <a class="btn btn-alt" href="{% url 'gallery' %}">View event gallery</a>
+  </div>
+</div>
+
+<section>
+  <div class="section-head">
+    <h2>Signature Cakes</h2>
+    <a class="section-link" href="{% url 'design' %}">Build custom in 3D →</a>
+  </div>
+  <div class="grid cake-grid">
+    {% for p in products %}
+    <a class="card cake-card" href="{% url 'product' p.slug %}">
+      {% if p.image %}<img class="card-img" src="{{ p.image.url }}" alt="{{ p.name }}">{% endif %}
+      <b>{{ p.name }}</b>
+      <div class="dots"><i style="background:{{ p.sponge_color }}"></i><i style="background:{{ p.frosting_color }}"></i></div>
+      <small class="card-meta">{{ p.tiers }} tier{{ p.tiers|pluralize }}</small>
+      <p class="card-price"><b>K{{ p.price|floatformat:0 }}</b></p>
+      <div class="cake-pop">
+        {% if p.image %}<img class="cake-pop-img" src="{{ p.image.url }}" alt="">{% endif %}
+        <div class="cake-pop-title-row">
+          <h3>{{ p.name }}</h3>
+          <strong>K{{ p.price|floatformat:0 }}</strong>
+        </div>
+        {% if p.description %}<p class="cake-pop-desc">{{ p.description }}</p>{% endif %}
+        <div class="cake-pop-meta">
+          <span>{{ p.tiers }} tier{{ p.tiers|pluralize }}{% if p.topper != "none" %} · {{ p.topper|title }} topper{% endif %}</span>
+        </div>
+        <span class="cake-pop-cta">View 3D &amp; Order →</span>
+      </div>
+    </a>
+    {% empty %}
+    <p>No cakes yet. Run <code>python manage.py seed</code>.</p>
+    {% endfor %}
+  </div>
+</section>
+
+{% if gallery_items %}
+<section class="section">
+  <div class="section-head">
+    <h2>Recent Events &amp; Custom Orders</h2>
+    <a class="section-link" href="{% url 'gallery' %}">Explore full gallery →</a>
+  </div>
+  <div class="grid">
+    {% for item in gallery_items %}
+    <a class="card" href="{% url 'gallery' %}?category={{ item.category }}">
+      <img class="card-img" src="{{ item.image.url }}" alt="{{ item.title }}">
+      <span class="badge">{{ item.get_category_display }}</span>
+      <b>{{ item.title }}</b>
+      {% if item.client_or_event %}<small class="card-meta">{{ item.client_or_event }}</small>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <div class="corp-banner">
+    <div>
+      <span class="eyebrow" style="margin-bottom:8px">Corporate &amp; Celebrations</span>
+      <h2>Catering for launches, galas &amp; milestones</h2>
+      <p>Scheduled delivery across Lusaka zones with SMS &amp; email status updates. Share your event brief or inspiration image and we will price it promptly.</p>
+    </div>
+    <div class="btn-row" style="margin-top:0">
+      <a class="btn" href="{% url 'inspo' %}">Request Event Quote</a>
+      <a class="btn btn-alt" href="{% url 'about' %}">About Messack Bakes</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

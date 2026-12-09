@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Your cart</h1>
+{% if items %}
+<div class="panel">
+  <div class="table-wrap">
+    <table>
+      {% for i in items %}
+      <tr>
+        <td><b>{{ i.name }}</b>{% if i.note %}<br><small class="card-meta">{{ i.note }}</small>{% endif %}</td>
+        <td><b>K{{ i.price }}</b></td>
+        <td style="text-align:right">
+          <form method="post" action="{% url 'cart_remove' forloop.counter0 %}">
+            {% csrf_token %}
+            <button class="btn btn-alt">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  <h2 style="margin-top:18px">Subtotal: K{{ total }}</h2>
+  <p class="card-meta">Delivery fees are calculated by zone at checkout (or free bakery pickup).</p>
+  <div class="btn-row">
+    <a class="btn" href="{% url 'checkout' %}">Proceed to Checkout</a>
+    <a class="btn btn-alt" href="{% url 'home' %}">Continue Browsing</a>
+  </div>
+</div>
+{% else %}
+<div class="panel">
+  <p>Your cart is empty.</p>
+  <div class="btn-row">
+    <a class="btn" href="{% url 'home' %}">Browse cakes</a>
+    <a class="btn btn-alt" href="{% url 'inspo' %}">Send cake inspo</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Track your order</h1>
+<form class="panel" method="get">
+  <label>Order number<input name="number" value="{{ request.GET.number }}" required></label>
+  <label>Phone used at checkout<input name="phone" value="{{ request.GET.phone }}" required></label>
+  <button class="btn">Check</button>
+</form>
+{% if o %}
+<div class="panel" style="margin-top:20px">
+  <h2>
+    {{ o.number }} ·
+    {% if not o.priced %}Awaiting quote
+    {% else %}K{{ o.total }} · {% if o.paid %}Paid ✅{% else %}<a href="{% url 'pay' o.number %}">Unpaid, pay now</a>{% endif %}
+    {% endif %}
+  </h2>
+  <p>
+    For {{ o.needed_on }}{% if o.needed_time %} at {{ o.needed_time|time:"H:i" }}{% endif %} ·
+    {% if o.pickup %}Pickup{% else %}Delivery{% if o.delivery_zone_name %} ({{ o.delivery_zone_name }}){% endif %}{% endif %}
+    {% if o.priced and o.delivery_fee %} · Subtotal K{{ o.subtotal }} + Delivery K{{ o.delivery_fee }}{% elif not o.priced and o.delivery_fee %} · Delivery K{{ o.delivery_fee }} (cake price pending){% endif %}
+  </p>
+  {% if o.inspo_image %}<img class="inspo-thumb" src="{{ o.inspo_image.url }}" alt="Submitted cake inspo">{% endif %}
+  {% if o.cake_details %}<p><b>Cake details:</b> {{ o.cake_details }}</p>{% endif %}
+  {% if o.status == "cancelled" %}
+    <p>This order was cancelled.</p>
+  {% else %}
+    <div class="steps">
+      {% for code, label in step_items %}
+        <div class="{% if forloop.counter0 <= reached %}on{% endif %}">{{ label }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  <div class="table-wrap">
+    <table>{% for i in o.items %}<tr><td>{{ i.name }}</td><td>{{ i.note }}</td></tr>{% endfor %}</table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
