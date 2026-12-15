@@ -18,6 +18,7 @@ function mountCake(el, cfg) {
       const fr = new THREE.Mesh(new THREE.CylinderGeometry(rad + .06, rad + .06, .2, 48), m(c.frosting)); fr.position.y = y + .95; g.add(fr);
       y += 1.05;
     }
+
     rad += .6; const top = y, n = 8, rr = Math.max(rad - .35, .3);
     if (c.topper === "berries" || c.topper === "flowers")
       for (let k = 0; k < n; k++) {
@@ -40,3 +41,4 @@ function mountCake(el, cfg) {
   addEventListener("resize", () => { const w = el.clientWidth; r.setSize(w, el.clientHeight); cam.aspect = w / el.clientHeight; cam.updateProjectionMatrix(); });
   return build;
 }
+

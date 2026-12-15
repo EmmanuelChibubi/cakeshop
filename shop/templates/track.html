@@ -11,7 +11,10 @@
   <h2>
     {{ o.number }} ·
     {% if not o.priced %}Awaiting quote
-    {% else %}K{{ o.total }} · {% if o.paid %}Paid ✅{% else %}<a href="{% url 'pay' o.number %}">Unpaid, pay now</a>{% endif %}
+    {% else %}K{{ o.total }} ·
+      {% if o.payment_status == "paid" %}Paid ✅
+      {% elif o.payment_status == "deposit_paid" %}Deposit paid · <a href="{% url 'pay' o.number %}">Pay K{{ o.balance_due }} balance</a>
+      {% else %}<a href="{% url 'pay' o.number %}?mode=deposit">Pay K{{ o.deposit_amount }} deposit</a> or <a href="{% url 'pay' o.number %}">pay full amount</a>{% endif %}
     {% endif %}
   </h2>
   <p>
@@ -21,6 +24,10 @@
   </p>
   {% if o.inspo_image %}<img class="inspo-thumb" src="{{ o.inspo_image.url }}" alt="Submitted cake inspo">{% endif %}
   {% if o.cake_details %}<p><b>Cake details:</b> {{ o.cake_details }}</p>{% endif %}
+  {% if o.serving_count %}<p><b>Servings:</b> {{ o.serving_count }}</p>{% endif %}
+  {% if o.cake_message %}<p><b>Inscription:</b> {{ o.cake_message }}</p>{% endif %}
+  {% if o.allergens %}<p><b>Allergen notes:</b> {{ o.allergens }}</p>{% endif %}
+  {% if o.dietary_requirements %}<p><b>Dietary requirements:</b> {{ o.dietary_requirements }}</p>{% endif %}
   {% if o.status == "cancelled" %}
     <p>This order was cancelled.</p>
   {% else %}
@@ -33,6 +40,24 @@
   <div class="table-wrap">
     <table>{% for i in o.items %}<tr><td>{{ i.name }}</td><td>{{ i.note }}</td></tr>{% endfor %}</table>
   </div>
+  {% if o.status != "delivered" and o.status != "cancelled" %}
+  <div class="split">
+    <form method="post" action="{% url 'change_order' %}" class="panel">
+      {% csrf_token %}
+      <input type="hidden" name="number" value="{{ o.number }}">
+      <input type="hidden" name="phone" value="{{ request.GET.phone }}">
+      <label>Request a change<textarea name="request" required {% if o.change_requested %}disabled{% endif %}>{{ o.change_request }}</textarea></label>
+      <button class="btn" {% if o.change_requested %}disabled{% endif %}>{% if o.change_requested %}Change requested{% else %}Submit change request{% endif %}</button>
+    </form>
+    <form method="post" action="{% url 'cancel_order' %}" class="panel">
+      {% csrf_token %}
+      <input type="hidden" name="number" value="{{ o.number }}">
+      <input type="hidden" name="phone" value="{{ request.GET.phone }}">
+      <label>Cancellation reason<textarea name="reason" required {% if o.cancellation_requested %}disabled{% endif %}>{{ o.cancellation_reason }}</textarea></label>
+      <button class="btn btn-alt" {% if o.cancellation_requested %}disabled{% endif %}>{% if o.cancellation_requested %}Cancellation requested{% else %}Request cancellation{% endif %}</button>
+    </form>
+  </div>
+  {% endif %}
 </div>
 {% endif %}
 {% endblock %}

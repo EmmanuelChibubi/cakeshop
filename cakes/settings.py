@@ -36,9 +36,12 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000")
-FLW_SECRET_KEY = os.environ.get("FLW_SECRET_KEY", "")
-FLW_HASH = os.environ.get("FLW_HASH", "")
+LENCO_API_URL = os.environ.get("LENCO_API_URL", "https://api.lenco.co/access/v2")
+LENCO_API_KEY = os.environ.get("LENCO_API_KEY", "")
 CURRENCY = os.environ.get("CURRENCY", "ZMW")
+MOBILE_MONEY_NUMBER = os.environ.get("MOBILE_MONEY_NUMBER", "")
+MOBILE_MONEY_NAME = os.environ.get("MOBILE_MONEY_NAME", "")
+MOBILE_MONEY_PROVIDER = os.environ.get("MOBILE_MONEY_PROVIDER", "Mobile Money")
 
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))

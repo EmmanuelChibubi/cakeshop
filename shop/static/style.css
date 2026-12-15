@@ -26,8 +26,20 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
+html.scroll-reveal-ready [data-scroll-reveal]{
+  opacity:0;
+  transform:translateY(28px);
+  transition:opacity .7s ease var(--reveal-delay,0ms),transform .7s cubic-bezier(.22,1,.36,1) var(--reveal-delay,0ms);
+}
+html.scroll-reveal-ready [data-scroll-reveal].is-visible{
+  opacity:1;
+  transform:none;
+}
 body{
   margin:0;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
   background:var(--bg);
   color:var(--ink);
   font:16px/1.6 Inter,system-ui,-apple-system,sans-serif;
@@ -103,7 +115,13 @@ a{color:var(--pink)}
 }
 .mobile-cart{display:none}
 
-main{max-width:1160px;margin:auto;padding:0 5vw 56px}
+main{
+  width:100%;
+  max-width:1160px;
+  margin:0 auto;
+  padding:0 5vw 56px;
+  flex:1;
+}
 .site-footer{
   border-top:1px solid var(--line);
   background:var(--soft);
@@ -144,7 +162,13 @@ h1,h2,h3{font-family:Fraunces,serif;line-height:1.18;margin-top:0}
   border-bottom:1px solid var(--line);
   margin-bottom:32px;
 }
-.hero h1{font-size:clamp(2rem,5.2vw,3.5rem);margin:0 0 12px}
+.hero h1{
+  font-size:clamp(2rem,5.2vw,3.5rem);
+  margin:0 0 12px;
+  transform:translateY(var(--hero-scroll-shift,0));
+  transition:transform .12s linear;
+  will-change:transform;
+}
 .btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 .btn{
   background:var(--pink);
@@ -196,6 +220,19 @@ h1,h2,h3{font-family:Fraunces,serif;line-height:1.18;margin-top:0}
   transition:transform .18s ease,border-color .18s ease;
 }
 .card:hover{transform:translateY(-3px);border-color:var(--pink)}
+.event-grid:has(.event-card:hover) .event-card:not(:hover) .card-img,
+.event-grid:has(.event-card:focus-visible) .event-card:not(:focus-visible) .card-img{
+  filter:blur(5px);
+  opacity:.45;
+  transform:scale(.97);
+}
+.event-card .card-img{
+  transition:filter .25s ease,opacity .25s ease,transform .25s ease;
+}
+.event-card:hover .card-img,
+.event-card:focus-visible .card-img{
+  transform:scale(1.035);
+}
 .cake-card{
   position:relative;
   overflow:visible;
@@ -506,4 +543,12 @@ td,th{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;vert
   .panel{padding:18px}
   .grid{grid-template-columns:1fr}
   .stage{height:280px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  html.scroll-reveal-ready [data-scroll-reveal]{
+    opacity:1;
+    transform:none;
+    transition:none;
+  }
 }

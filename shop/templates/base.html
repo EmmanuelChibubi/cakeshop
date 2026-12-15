@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{% block title %}Messack Bakes · Artisan &amp; Corporate Cake Studio{% endblock %}</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'style.css' %}">
+  <link rel="stylesheet" href="{% static 'style.css' %}?v=20261215-2">
 </head>
 <body>
 <header class="site-header">
@@ -22,6 +22,7 @@
       <a href="{% url 'gallery' %}">Gallery</a>
       <a href="{% url 'about' %}">About Us</a>
       <a href="{% url 'track' %}">Track Order</a>
+      {% if request.user.is_staff %}<a href="{% url 'production' %}">Production</a>{% endif %}
       <a class="cart-pill desktop-cart" href="{% url 'cart' %}">Cart ({{ cart_count }})</a>
     </nav>
   </div>
@@ -42,7 +43,8 @@
   </div>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="{% static 'cake.js' %}"></script>
+<script src="{% static 'cake.js' %}?v=20261215-2"></script>
+<script src="{% static 'scroll-effects.js' %}?v=20261215-3"></script>
 <script>
 (function(){
   const btn=document.getElementById("nav-toggle"),nav=document.getElementById("site-nav");

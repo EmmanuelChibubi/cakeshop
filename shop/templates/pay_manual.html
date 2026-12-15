@@ -1,1 +1,57 @@
-{% extends "base.html" %}{% block content %}<h1>Order {{ o.number }} saved</h1><p>Total <b>K{{ o.total }}</b>. Online payment is not configured yet, so pay by mobile money or on delivery and quote your order number.</p><a class="btn" href="{% url 'track' %}?number={{ o.number }}&phone={{ o.phone }}">Track this order</a>{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<h1>Order {{ o.number }} saved</h1>
+<p>{% if mode == "deposit" %}Deposit due{% elif mode == "on_delivery" %}Pay on delivery/pickup{% else %}Amount due{% endif %}: <b>K{{ amount }}</b>.</p>
+{% if mode != "on_delivery" and o.deposit_amount > 0 %}
+<p>Deposit: <b>K{{ o.deposit_amount }}</b> · Remaining balance: <b>K{{ o.balance_due }}</b></p>
+<div class="btn-row">
+  <a class="btn" href="{% url 'pay' o.number %}?mode=deposit">Pay deposit</a>
+  <a class="btn btn-alt" href="{% url 'pay' o.number %}">Pay full amount</a>
+</div>
+{% endif %}
+{% if mode != "on_delivery" %}
+  {% if lenco_configured %}
+    {% if lenco_status == "pay-offline" %}
+      <div class="panel">
+        <h2>Payment prompt sent</h2>
+        <p>Approve the Airtel or MTN mobile-money prompt on your phone. This page will update after Lenco confirms payment.</p>
+        {% if lenco_message %}<p class="card-meta">{{ lenco_message }}</p>{% endif %}
+        <a class="btn" href="{% url 'pay' o.number %}?mode={{ mode }}">Refresh payment status</a>
+      </div>
+    {% else %}
+      <form method="post" class="panel">
+        {% csrf_token %}
+        <h2>Send a mobile-money prompt</h2>
+        <label>Mobile-money provider
+          <select name="operator" required>
+            <option value="">-- Select Airtel or MTN --</option>
+            <option value="airtel">Airtel Money</option>
+            <option value="mtn">MTN MoMo</option>
+          </select>
+        </label>
+        <label>Phone number<input name="phone" value="{{ o.phone }}" placeholder="097..." required></label>
+        <p>Amount: <b>K{{ amount }}</b></p>
+        <button class="btn">Send payment prompt</button>
+      </form>
+    {% endif %}
+  {% else %}
+    <p>Lenco payment is not configured. Set <code>LENCO_API_KEY</code> in the server environment.</p>
+  {% endif %}
+{% endif %}
+{% if mode == "on_delivery" %}
+<p>Choose one of these payment methods:</p>
+<ul>
+  <li>Pay by mobile money and quote your order number.</li>
+  <li>Pay when your cake is delivered or collected.</li>
+</ul>
+{% endif %}
+{% if mode == "on_delivery" %}
+  {% if mobile_money_number %}
+  <p><b>{{ mobile_money_provider }}:</b> {{ mobile_money_number }}{% if mobile_money_name %} ({{ mobile_money_name }}){% endif %}</p>
+  {% else %}
+  <p>Mobile-money payment details are not configured yet. Contact the bakery and quote your order number.</p>
+  {% endif %}
+{% endif %}
+<p>Payments are processed securely by Lenco.</p>
+<a class="btn btn-alt" href="{% url 'track' %}?number={{ o.number }}&phone={{ o.phone }}">Track this order</a>
+{% endblock %}

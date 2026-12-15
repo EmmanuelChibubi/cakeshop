@@ -6,6 +6,10 @@
   <label>Name<input name="name" value="{{ request.POST.name|default:'' }}" required></label>
   <label>Phone (mobile money number)<input name="phone" value="{{ request.POST.phone|default:'' }}" required></label>
   <label>Email (optional, for order updates)<input type="email" name="email" value="{{ request.POST.email|default:'' }}"></label>
+  <label>Serving count<input type="number" name="serving_count" min="1" max="500" value="{{ request.POST.serving_count|default:'' }}"></label>
+  <label>Cake message / inscription<input name="cake_message" maxlength="120" value="{{ request.POST.cake_message|default:'' }}"></label>
+  <label>Allergens / allergy concerns<textarea name="allergens" rows="2">{{ request.POST.allergens|default:'' }}</textarea></label>
+  <label>Dietary requirements<input name="dietary_requirements" maxlength="160" value="{{ request.POST.dietary_requirements|default:'' }}"></label>
   <label>Date needed<input type="date" name="needed_on" min="{{ earliest }}" value="{{ request.POST.needed_on|default:'' }}" required></label>
   <label>Time needed<input type="time" name="needed_time" value="{{ request.POST.needed_time|default:'12:00' }}" required></label>
   <label><input type="checkbox" name="pickup" id="pickup" value="1" style="width:auto" {% if request.POST.pickup == "1" %}checked{% endif %}> I will collect it (free pickup)</label>
@@ -20,9 +24,26 @@
       </select>
     </label>
     {% endif %}
+    <label>Delivery slot
+      <select name="delivery_slot">
+        <option value="">-- Select a delivery slot --</option>
+        <option value="morning" {% if request.POST.delivery_slot == "morning" %}selected{% endif %}>Morning</option>
+        <option value="afternoon" {% if request.POST.delivery_slot == "afternoon" %}selected{% endif %}>Afternoon</option>
+        <option value="evening" {% if request.POST.delivery_slot == "evening" %}selected{% endif %}>Evening</option>
+      </select>
+    </label>
     <label>Delivery address<textarea name="address" id="address">{{ request.POST.address|default:'' }}</textarea></label>
+    <label>Delivery instructions<textarea name="delivery_instructions" rows="2">{{ request.POST.delivery_instructions|default:'' }}</textarea></label>
   </div>
+  <label>Recipient name (optional)<input name="recipient_name" maxlength="80" value="{{ request.POST.recipient_name|default:'' }}"></label>
+  <label>Recipient phone (optional)<input name="recipient_phone" value="{{ request.POST.recipient_phone|default:'' }}"></label>
   <p>Subtotal: <b>K{{ subtotal|floatformat:2 }}</b> · Delivery: <b>K<span id="delivery-fee">0.00</span></b> · Total: <b>K<span id="order-total">{{ subtotal|floatformat:2 }}</span></b></p>
+  <fieldset>
+    <legend>Payment option</legend>
+    <label><input type="radio" name="payment_mode" value="deposit" checked> Pay 50% deposit now (<b>K<span id="deposit-amount">{{ subtotal|floatformat:2 }}</span></b>)</label>
+    <label><input type="radio" name="payment_mode" value="full"> Pay full amount now</label>
+    <label><input type="radio" name="payment_mode" value="on_delivery"> Pay by mobile money or on delivery/pickup</label>
+  </fieldset>
   <button class="btn">Continue to payment</button>
 </form>
 {% endblock %}
@@ -36,6 +57,7 @@
   const feeEl = document.getElementById("delivery-fee");
   const totalEl = document.getElementById("order-total");
   const headEl = document.getElementById("checkout-total");
+  const depositEl = document.getElementById("deposit-amount");
   function update(){
     const isPickup = pickup.checked;
     fields.style.display = isPickup ? "none" : "block";
@@ -45,6 +67,7 @@
     feeEl.textContent = fee.toFixed(2);
     totalEl.textContent = total.toFixed(2);
     headEl.textContent = Number.isInteger(total) ? total.toFixed(0) : total.toFixed(2);
+    depositEl.textContent = (total * 0.5).toFixed(2);
   }
   pickup.addEventListener("change", update);
   if (zone) zone.addEventListener("change", update);

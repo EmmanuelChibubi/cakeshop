@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="hero">
+<div class="hero" data-scroll-reveal data-scroll-parallax>
   <span class="eyebrow">Bespoke Patisserie &amp; Corporate Catering</span>
   <h1>Cakes you can spin<br>before you buy.</h1>
   <p class="lead">Browse signature cakes, design your own tier by tier in 3D, or send an inspo photo with your event date and time for a tailored quote.</p>
@@ -11,7 +11,7 @@
   </div>
 </div>
 
-<section>
+<section data-scroll-reveal>
   <div class="section-head">
     <h2>Signature Cakes</h2>
     <a class="section-link" href="{% url 'design' %}">Build custom in 3D →</a>
@@ -44,14 +44,14 @@
 </section>
 
 {% if gallery_items %}
-<section class="section">
+<section class="section" data-scroll-reveal>
   <div class="section-head">
     <h2>Recent Events &amp; Custom Orders</h2>
     <a class="section-link" href="{% url 'gallery' %}">Explore full gallery →</a>
   </div>
-  <div class="grid">
+  <div class="grid event-grid">
     {% for item in gallery_items %}
-    <a class="card" href="{% url 'gallery' %}?category={{ item.category }}">
+    <a class="card event-card" href="{% url 'gallery' %}?category={{ item.category }}">
       <img class="card-img" src="{{ item.image.url }}" alt="{{ item.title }}">
       <span class="badge">{{ item.get_category_display }}</span>
       <b>{{ item.title }}</b>
@@ -62,7 +62,7 @@
 </section>
 {% endif %}
 
-<section class="section">
+<section class="section" data-scroll-reveal>
   <div class="corp-banner">
     <div>
       <span class="eyebrow" style="margin-bottom:8px">Corporate &amp; Celebrations</span>

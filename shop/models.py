@@ -35,6 +35,24 @@ class DeliveryZone(models.Model):
         return f"{self.name} (K{self.fee:.0f})"
 
 
+class BakeryCapacity(models.Model):
+    date = models.DateField(unique=True)
+    max_orders = models.PositiveSmallIntegerField(default=10)
+    max_deliveries = models.PositiveSmallIntegerField(default=6)
+    morning_capacity = models.PositiveSmallIntegerField(default=2)
+    afternoon_capacity = models.PositiveSmallIntegerField(default=2)
+    evening_capacity = models.PositiveSmallIntegerField(default=2)
+    blocked = models.BooleanField(default=False)
+    blocked_reason = models.CharField(max_length=160, blank=True)
+
+    class Meta:
+        ordering = ["date"]
+        verbose_name_plural = "bakery capacities"
+
+    def __str__(self):
+        return f"{self.date} ({self.max_orders} orders)"
+
+
 class Order(models.Model):
     STATUS = [
         ("quote_requested", "Awaiting Quote"),
@@ -45,6 +63,32 @@ class Order(models.Model):
         ("delivered", "Delivered"),
         ("cancelled", "Cancelled"),
     ]
+    PAYMENT_STATUS = [
+        ("unpaid", "Unpaid"),
+        ("deposit_paid", "Deposit paid"),
+        ("paid", "Paid"),
+        ("refunded", "Refunded"),
+    ]
+    PRODUCTION_STATUS = [
+        ("pending", "Pending confirmation"),
+        ("confirmed", "Confirmed"),
+        ("in_production", "In production"),
+        ("quality_check", "Quality check"),
+        ("ready", "Ready"),
+        ("out_for_delivery", "Out for delivery"),
+        ("delivered", "Delivered"),
+    ]
+    REFUND_STATUS = [
+        ("none", "No refund"),
+        ("pending", "Pending"),
+        ("approved", "Approved"),
+        ("processed", "Processed"),
+    ]
+    DELIVERY_SLOT = [
+        ("morning", "Morning"),
+        ("afternoon", "Afternoon"),
+        ("evening", "Evening"),
+    ]
     number = models.CharField(max_length=12, unique=True, editable=False)
     name = models.CharField(max_length=80)
     phone = models.CharField(max_length=20)
@@ -53,6 +97,9 @@ class Order(models.Model):
     pickup = models.BooleanField(default=False)
     delivery_zone = models.ForeignKey(DeliveryZone, null=True, blank=True, on_delete=models.SET_NULL, related_name="orders")
     delivery_zone_name = models.CharField(max_length=80, blank=True)
+    delivery_slot = models.CharField(max_length=10, choices=DELIVERY_SLOT, blank=True)
+    driver_name = models.CharField(max_length=80, blank=True)
+    proof_of_delivery = models.ImageField(upload_to="delivery-proof/", blank=True, null=True)
     needed_on = models.DateField()
     needed_time = models.TimeField(null=True, blank=True)
     is_quote_request = models.BooleanField(default=False)
@@ -64,7 +111,34 @@ class Order(models.Model):
     delivery_fee = models.DecimalField(max_digits=8, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=9, decimal_places=2)
     status = models.CharField(max_length=20, choices=STATUS, default="received")
+    production_status = models.CharField(max_length=20, choices=PRODUCTION_STATUS, default="pending")
+    payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS, default="unpaid")
     paid = models.BooleanField(default=False)
+    deposit_amount = models.DecimalField(max_digits=9, decimal_places=2, default=0)
+    balance_due = models.DecimalField(max_digits=9, decimal_places=2, default=0)
+    deposit_paid_at = models.DateTimeField(null=True, blank=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    lenco_reference = models.CharField(max_length=100, blank=True)
+    lenco_status = models.CharField(max_length=30, blank=True)
+    lenco_message = models.CharField(max_length=255, blank=True)
+    lenco_amount = models.DecimalField(max_digits=9, decimal_places=2, default=0)
+    lenco_mode = models.CharField(max_length=20, blank=True)
+    lenco_updated_at = models.DateTimeField(null=True, blank=True)
+    quote_expires_at = models.DateTimeField(null=True, blank=True)
+    serving_count = models.PositiveSmallIntegerField(null=True, blank=True)
+    allergens = models.TextField(blank=True)
+    dietary_requirements = models.CharField(max_length=160, blank=True)
+    cake_message = models.CharField(max_length=120, blank=True)
+    delivery_instructions = models.TextField(blank=True)
+    recipient_name = models.CharField(max_length=80, blank=True)
+    recipient_phone = models.CharField(max_length=20, blank=True)
+    cancellation_requested = models.BooleanField(default=False)
+    cancellation_reason = models.TextField(blank=True)
+    cancellation_approved = models.BooleanField(default=False)
+    refund_status = models.CharField(max_length=20, choices=REFUND_STATUS, default="none")
+    change_requested = models.BooleanField(default=False)
+    change_request = models.TextField(blank=True)
+    change_approved = models.BooleanField(default=False)
     created = models.DateTimeField(auto_now_add=True)
 
     def save(self, *a, **k):
@@ -80,6 +154,17 @@ class Order(models.Model):
             self.total = Decimal(self.subtotal) + Decimal(self.delivery_fee or 0)
             if self.status == "quote_requested":
                 self.status = "quoted"
+
+        if self.payment_status == "paid":
+            self.paid = True
+        elif self.paid:
+            self.payment_status = "paid"
+        if self.payment_status == "paid":
+            self.balance_due = Decimal("0")
+        elif self.payment_status == "deposit_paid":
+            self.balance_due = max(Decimal(self.total or 0) - Decimal(self.deposit_amount or 0), Decimal("0"))
+        else:
+            self.balance_due = Decimal(self.total or 0)
 
         super().save(*a, **k)
         if old_status is not None and old_status != self.status:

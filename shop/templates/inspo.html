@@ -7,6 +7,10 @@
   <label>Name<input name="name" value="{{ request.POST.name|default:'' }}" required></label>
   <label>Phone (mobile money number)<input name="phone" value="{{ request.POST.phone|default:'' }}" required></label>
   <label>Email (optional, for quote &amp; status updates)<input type="email" name="email" value="{{ request.POST.email|default:'' }}"></label>
+  <label>Serving count<input type="number" name="serving_count" min="1" max="500" value="{{ request.POST.serving_count|default:'' }}"></label>
+  <label>Cake message / inscription<input name="cake_message" maxlength="120" value="{{ request.POST.cake_message|default:'' }}"></label>
+  <label>Allergens / allergy concerns<textarea name="allergens" rows="2">{{ request.POST.allergens|default:'' }}</textarea></label>
+  <label>Dietary requirements<input name="dietary_requirements" maxlength="160" value="{{ request.POST.dietary_requirements|default:'' }}"></label>
   <label>Inspo photo (optional)<input type="file" name="inspo_image" accept="image/*"></label>
   <label>Kind of cake you want (flavour, tiers, colours, inscription, servings)
     <textarea name="cake_details" rows="4" placeholder="e.g. 2-tier vanilla &amp; chocolate marble cake, pastel sage buttercream, gold Happy 30th topper, serves 35">{{ request.POST.cake_details|default:'' }}</textarea>
@@ -25,8 +29,19 @@
       </select>
     </label>
     {% endif %}
+    <label>Delivery slot
+      <select name="delivery_slot">
+        <option value="">-- Select a delivery slot --</option>
+        <option value="morning" {% if request.POST.delivery_slot == "morning" %}selected{% endif %}>Morning</option>
+        <option value="afternoon" {% if request.POST.delivery_slot == "afternoon" %}selected{% endif %}>Afternoon</option>
+        <option value="evening" {% if request.POST.delivery_slot == "evening" %}selected{% endif %}>Evening</option>
+      </select>
+    </label>
     <label>Delivery address<textarea name="address" id="address">{{ request.POST.address|default:'' }}</textarea></label>
+    <label>Delivery instructions<textarea name="delivery_instructions" rows="2">{{ request.POST.delivery_instructions|default:'' }}</textarea></label>
   </div>
+  <label>Recipient name (optional)<input name="recipient_name" maxlength="80" value="{{ request.POST.recipient_name|default:'' }}"></label>
+  <label>Recipient phone (optional)<input name="recipient_phone" value="{{ request.POST.recipient_phone|default:'' }}"></label>
   <p>Cake price: <b>Quoted after review</b> · Delivery fee: <b>K<span id="delivery-fee">0.00</span></b></p>
   <button class="btn">Submit inspo for quote</button>
 </form>

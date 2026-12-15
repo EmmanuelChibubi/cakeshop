@@ -10,9 +10,9 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import DeliveryZone, GalleryItem, NotificationLog, Order, Product
+from .models import BakeryCapacity, DeliveryZone, GalleryItem, NotificationLog, Order, Product
 from .notifications import format_phone_e164
-from .order import price_quote_order
+from .order import CapacityUnavailable, price_quote_order, reserve_capacity
 
 
 TINY_GIF = (
@@ -164,6 +164,154 @@ class DeliveryZoneCheckoutTests(TestCase):
         self.assertContains(resp, "Lusaka Central")
         self.assertContains(resp, "15:00")
         self.assertContains(resp, "Subtotal K180.00 + Delivery K50.00")
+
+
+class OperationalWorkflowTests(TestCase):
+    def setUp(self):
+        self.product = Product.objects.create(
+            name="Classic Vanilla",
+            slug="classic-vanilla",
+            price=Decimal("180.00"),
+            tiers=1,
+        )
+        self.needed_on = datetime.date.today() + datetime.timedelta(days=4)
+
+    def test_blocked_capacity_prevents_checkout(self):
+        BakeryCapacity.objects.create(date=self.needed_on, blocked=True, blocked_reason="Bakery closed")
+        self.client.post(reverse("cart_add"), {"slug": self.product.slug})
+        resp = self.client.post(
+            reverse("checkout"),
+            {
+                "name": "Mutale",
+                "phone": "0977123456",
+                "needed_on": self.needed_on.isoformat(),
+                "needed_time": "12:00",
+                "pickup": "1",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Bakery closed")
+        self.assertEqual(Order.objects.count(), 0)
+
+    def test_delivery_slot_capacity_is_enforced(self):
+        BakeryCapacity.objects.create(
+            date=self.needed_on,
+            morning_capacity=1,
+            max_deliveries=10,
+        )
+        Order.objects.create(
+            name="Existing delivery",
+            phone="0977123456",
+            needed_on=self.needed_on,
+            delivery_slot="morning",
+            pickup=False,
+            items=[{"name": "Classic Vanilla", "note": ""}],
+            total=Decimal("180.00"),
+        )
+        with self.assertRaises(CapacityUnavailable):
+            reserve_capacity(self.needed_on, pickup=False, delivery_slot="morning")
+
+    def test_cart_update_changes_quantity_and_note(self):
+        session = self.client.session
+        session["cart"] = [{"name": "Classic Vanilla", "price": "180.00", "qty": 1, "note": ""}]
+        session.save()
+        resp = self.client.post(reverse("cart_update", args=[0]), {"qty": "3", "note": "Happy birthday"})
+        self.assertRedirects(resp, reverse("cart"))
+        item = self.client.session["cart"][0]
+        self.assertEqual(item["qty"], 3)
+        self.assertEqual(item["note"], "Happy birthday")
+
+    def test_customer_can_request_cancellation_and_change(self):
+        order = Order.objects.create(
+            name="Mutale",
+            phone="0977123456",
+            needed_on=self.needed_on,
+            items=[{"name": "Classic Vanilla", "note": ""}],
+            total=Decimal("180.00"),
+        )
+        cancel_resp = self.client.post(
+            reverse("cancel_order"),
+            {"number": order.number, "phone": order.phone, "reason": "Event cancelled"},
+        )
+        self.assertEqual(cancel_resp.status_code, 302)
+        change_resp = self.client.post(
+            reverse("change_order"),
+            {"number": order.number, "phone": order.phone, "request": "Change inscription"},
+        )
+        self.assertEqual(change_resp.status_code, 302)
+        order.refresh_from_db()
+        self.assertTrue(order.cancellation_requested)
+        self.assertEqual(order.cancellation_reason, "Event cancelled")
+        self.assertTrue(order.change_requested)
+        self.assertEqual(order.change_request, "Change inscription")
+
+    def test_production_dashboard_requires_staff(self):
+        resp = self.client.get(reverse("production"))
+        self.assertEqual(resp.status_code, 302)
+
+    @override_settings(LENCO_API_KEY="test-key", LENCO_API_URL="https://api.lenco.co/access/v2")
+    def test_lenco_sends_airtel_deposit_prompt(self):
+        order = Order.objects.create(
+            name="Mutale",
+            phone="0977123456",
+            needed_on=self.needed_on,
+            items=[{"name": "Classic Vanilla", "note": ""}],
+            subtotal=Decimal("180.00"),
+            total=Decimal("180.00"),
+            deposit_amount=Decimal("90.00"),
+            priced=True,
+        )
+        post_response = MagicMock()
+        post_response.json.return_value = {
+            "status": True,
+            "message": "Collection initiated",
+            "data": {"status": "pay-offline"},
+        }
+        get_response = MagicMock()
+        get_response.json.return_value = {
+            "status": True,
+            "data": {"status": "pay-offline"},
+        }
+        with patch("shop.views.requests.post", return_value=post_response), patch(
+            "shop.views.requests.get", return_value=get_response
+        ):
+            resp = self.client.post(
+                f"{reverse('pay', args=[order.number])}?mode=deposit",
+                {"operator": "airtel", "phone": "0977123456"},
+            )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Payment prompt sent")
+        order.refresh_from_db()
+        self.assertEqual(order.lenco_status, "pay-offline")
+        self.assertEqual(order.lenco_mode, "deposit")
+        self.assertEqual(order.lenco_amount, Decimal("90.00"))
+
+    @override_settings(LENCO_API_KEY="test-key", LENCO_API_URL="https://api.lenco.co/access/v2")
+    def test_lenco_success_marks_deposit_paid(self):
+        order = Order.objects.create(
+            name="Mutale",
+            phone="0977123456",
+            needed_on=self.needed_on,
+            items=[{"name": "Classic Vanilla", "note": ""}],
+            subtotal=Decimal("180.00"),
+            total=Decimal("180.00"),
+            deposit_amount=Decimal("90.00"),
+            priced=True,
+            lenco_reference="CK-DEPOSIT-TEST",
+            lenco_mode="deposit",
+            lenco_amount=Decimal("90.00"),
+        )
+        get_response = MagicMock()
+        get_response.json.return_value = {
+            "status": True,
+            "data": {"status": "successful"},
+        }
+        with patch("shop.views.requests.get", return_value=get_response):
+            resp = self.client.get(f"{reverse('pay', args=[order.number])}?mode=deposit")
+        self.assertEqual(resp.status_code, 302)
+        order.refresh_from_db()
+        self.assertEqual(order.payment_status, "deposit_paid")
+        self.assertEqual(order.balance_due, Decimal("90.00"))
 
 
 @override_settings(

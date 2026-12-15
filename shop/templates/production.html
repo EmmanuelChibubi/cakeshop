@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Production Dashboard · Messack Bakes{% endblock %}
+{% block content %}
+<h1>Production Dashboard</h1>
+{% for heading, orders in sections %}
+<section class="section">
+  <h2>{{ heading }}</h2>
+  {% if orders %}
+  <div class="table-wrap">
+    <table>
+      <tr><th>Order</th><th>Needed</th><th>Customer</th><th>Details</th><th>Delivery</th><th>Payment</th><th>Production</th></tr>
+      {% for o in orders %}
+      <tr>
+        <td><b>{{ o.number }}</b></td>
+        <td>{{ o.needed_on }} {{ o.needed_time|time:"H:i" }}</td>
+        <td>{{ o.name }}<br><small>{{ o.phone }}</small></td>
+        <td>{{ o.cake_details|default:o.items.0.name }}{% if o.serving_count %}<br>Serves {{ o.serving_count }}{% endif %}</td>
+        <td>{% if o.pickup %}Pickup{% else %}{{ o.get_delivery_slot_display|default:"No slot" }}<br>{{ o.driver_name|default:"No driver" }}{% endif %}</td>
+        <td>{{ o.get_payment_status_display }}<br>K{{ o.balance_due }} due</td>
+        <td>{{ o.get_production_status_display }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% else %}
+  <p class="card-meta">No orders in this section.</p>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}
