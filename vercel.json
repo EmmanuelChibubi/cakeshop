@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "https://messack-bakes.onrender.com/$1"
+    }
+  ]
+}
