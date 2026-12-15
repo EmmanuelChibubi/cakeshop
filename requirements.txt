@@ -3,3 +3,4 @@ whitenoise
 gunicorn
 requests
 PyMySQL
+Pillow
