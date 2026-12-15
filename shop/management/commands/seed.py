@@ -31,13 +31,29 @@ class Command(BaseCommand):
                     prod.image.save(img_name, File(fh), save=True)
 
         zones = [
-            ("Lusaka Central", 50, "CBD, Northmead, Rhodespark, Longacres", 1),
-            ("Kabulonga & Woodlands", 75, "Kabulonga, Woodlands, Sunningdale, New Kasama", 2),
-            ("Chelstone & Avondale", 90, "Chelstone, Avondale, Meanwood, Kamanga", 3),
-            ("Outskirts", 140, "Chilanga, Makeni, Lilayi, Ngwerere", 4),
+            ("4 Ways", 50, "Nearest catchment area", 1),
+            ("SOS", 50, "Nearest catchment area", 2),
+            ("Novora Mall", 50, "Nearest catchment area", 3),
+            ("6 Miles", 75, "Nearest catchment area", 4),
+            ("Kabangwe", 75, "Nearest catchment area", 5),
+            ("Zanimuone", 75, "Nearest catchment area", 6),
+            ("9 Miles", 90, "Nearest catchment area", 7),
+            ("10 Miles", 90, "Nearest catchment area", 8),
+            ("15 Miles", 140, "Nearest catchment area", 9),
+            ("Mungule", 140, "Nearest catchment area", 10),
         ]
         for name, fee, desc, order in zones:
-            DeliveryZone.objects.get_or_create(name=name, defaults=dict(fee=fee, description=desc, sort_order=order))
+            zone, created = DeliveryZone.objects.get_or_create(
+                name=name,
+                defaults=dict(fee=fee, description=desc, sort_order=order),
+            )
+            if not created:
+                zone.fee = fee
+                zone.description = desc
+                zone.sort_order = order
+                zone.active = True
+                zone.save(update_fields=["fee", "description", "sort_order", "active"])
+        DeliveryZone.objects.exclude(name__in=[zone[0] for zone in zones]).update(active=False)
 
         gallery_rows = [
             (

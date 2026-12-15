@@ -537,6 +537,7 @@ class AboutAndGalleryTests(TestCase):
         self.assertContains(resp, "About Messack Bakes")
         self.assertContains(resp, "Corporate &amp; Executive Events")
         self.assertContains(resp, "Lusaka Central")
+        self.assertContains(resp, "Messack Bakes is a bespoke cake Entity")
 
     def test_gallery_page_and_category_filter(self):
         resp_all = self.client.get(reverse("gallery"))
@@ -558,11 +559,20 @@ class SeedCommandTests(TestCase):
         tmp_media = tempfile.mkdtemp()
         try:
             with override_settings(MEDIA_ROOT=tmp_media):
+                DeliveryZone.objects.create(
+                    name="Lusaka Central",
+                    fee=Decimal("50.00"),
+                    description="Old catchment",
+                )
                 call_command("seed")
                 self.assertEqual(Product.objects.count(), 6)
                 for product in Product.objects.all():
                     self.assertTrue(bool(product.image), f"Missing sample image for {product.slug}")
                 self.assertGreaterEqual(DeliveryZone.objects.count(), 4)
+                self.assertTrue(DeliveryZone.objects.filter(name="4 Ways", active=True).exists())
+                self.assertTrue(DeliveryZone.objects.filter(name="Novora Mall", active=True).exists())
+                self.assertTrue(DeliveryZone.objects.filter(name="Mungule", active=True).exists())
+                self.assertFalse(DeliveryZone.objects.get(name="Lusaka Central").active)
                 self.assertGreaterEqual(GalleryItem.objects.count(), 4)
         finally:
             shutil.rmtree(tmp_media, ignore_errors=True)
