@@ -4,6 +4,7 @@ import shutil
 import tempfile
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
+from xml.etree import ElementTree
 
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -195,13 +196,24 @@ class SearchIndexingTests(TestCase):
     @override_settings(SITE_URL="https://messack-bakes.pages.dev")
     def test_sitemap_lists_public_pages_and_only_active_cakes(self):
         response = self.client.get("/sitemap.xml")
-        content = response.content.decode()
 
         self.assertEqual(response.status_code, 200)
-        for path in ("about/", "gallery/", "design/", "inspo/", "cake/classic-vanilla/"):
-            self.assertIn(f"https://messack-bakes.pages.dev/{path}", content)
-        self.assertIn("https://messack-bakes.pages.dev/", content)
-        self.assertNotIn("retired-chocolate", content)
+        namespace = {"sitemap": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        urls = [
+            node.text
+            for node in ElementTree.fromstring(response.content).findall("sitemap:url/sitemap:loc", namespace)
+        ]
+        self.assertEqual(
+            urls,
+            [
+                "https://messack-bakes.pages.dev/",
+                "https://messack-bakes.pages.dev/about/",
+                "https://messack-bakes.pages.dev/gallery/",
+                "https://messack-bakes.pages.dev/design/",
+                "https://messack-bakes.pages.dev/inspo/",
+                "https://messack-bakes.pages.dev/cake/classic-vanilla/",
+            ],
+        )
 
     @override_settings(SITE_URL="https://messack-bakes.pages.dev")
     def test_public_page_metadata_and_bakery_structured_data(self):
@@ -211,6 +223,7 @@ class SearchIndexingTests(TestCase):
         self.assertContains(response, "<title>Custom Cakes &amp; Cake Design · Messack Bakes</title>", html=True)
         self.assertContains(response, 'name="robots" content="index, follow"')
         self.assertContains(response, 'rel="canonical" href="https://messack-bakes.pages.dev/"')
+        self.assertContains(response, 'name="google-site-verification"')
         self.assertContains(response, 'type="application/ld+json"')
         self.assertContains(response, '"@type": "Bakery"')
         self.assertContains(response, '"addressLocality": "Chibombo"')
