@@ -1,4 +1,5 @@
 import datetime
+import re
 import shutil
 import tempfile
 from decimal import Decimal
@@ -164,6 +165,93 @@ class DeliveryZoneCheckoutTests(TestCase):
         self.assertContains(resp, "Lusaka Central")
         self.assertContains(resp, "15:00")
         self.assertContains(resp, "Subtotal K180.00 + Delivery K50.00")
+
+
+class SearchIndexingTests(TestCase):
+    def setUp(self):
+        Product.objects.create(
+            name="Classic Vanilla",
+            slug="classic-vanilla",
+            description="Vanilla celebration cake with buttercream.",
+            price=Decimal("180.00"),
+        )
+        Product.objects.create(
+            name="Retired Chocolate",
+            slug="retired-chocolate",
+            price=Decimal("200.00"),
+            active=False,
+        )
+
+    @override_settings(SITE_URL="https://messack-bakes.pages.dev")
+    def test_robots_txt_allows_crawling_and_points_to_sitemap(self):
+        response = self.client.get("/robots.txt")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/plain")
+        self.assertContains(response, "User-agent: *")
+        self.assertContains(response, "Allow: /")
+        self.assertContains(response, "Sitemap: https://messack-bakes.pages.dev/sitemap.xml")
+
+    @override_settings(SITE_URL="https://messack-bakes.pages.dev")
+    def test_sitemap_lists_public_pages_and_only_active_cakes(self):
+        response = self.client.get("/sitemap.xml")
+        content = response.content.decode()
+
+        self.assertEqual(response.status_code, 200)
+        for path in ("about/", "gallery/", "design/", "inspo/", "cake/classic-vanilla/"):
+            self.assertIn(f"https://messack-bakes.pages.dev/{path}", content)
+        self.assertIn("https://messack-bakes.pages.dev/", content)
+        self.assertNotIn("retired-chocolate", content)
+
+    @override_settings(SITE_URL="https://messack-bakes.pages.dev")
+    def test_public_page_metadata_and_bakery_structured_data(self):
+        response = self.client.get("/")
+        content = response.content.decode()
+
+        self.assertContains(response, "<title>Custom Cakes &amp; Cake Design · Messack Bakes</title>", html=True)
+        self.assertContains(response, 'name="robots" content="index, follow"')
+        self.assertContains(response, 'rel="canonical" href="https://messack-bakes.pages.dev/"')
+        self.assertContains(response, 'type="application/ld+json"')
+        self.assertContains(response, '"@type": "Bakery"')
+        self.assertContains(response, '"addressLocality": "Chibombo"')
+        self.assertNotIn('"telephone"', content)
+
+        cake_response = self.client.get("/cake/classic-vanilla/")
+        self.assertContains(cake_response, "<title>Classic Vanilla Cake · Messack Bakes</title>", html=True)
+        self.assertContains(
+            cake_response,
+            'name="description" content="Classic Vanilla cake from Messack Bakes. Vanilla celebration cake with buttercream."',
+        )
+
+    def test_each_indexable_page_has_a_title_description_and_canonical(self):
+        paths = ("/", "/about/", "/gallery/", "/design/", "/inspo/", "/cake/classic-vanilla/")
+        titles = []
+
+        for path in paths:
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                content = response.content.decode()
+                title = re.search(r"<title>(.*?)</title>", content, re.DOTALL)
+                description = re.search(r'<meta name="description" content="([^"]+)"', content)
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIsNotNone(title)
+                self.assertIsNotNone(description)
+                self.assertIn('rel="canonical" href="https://messack-bakes.pages.dev/', content)
+                titles.append(title.group(1))
+
+        self.assertEqual(len(titles), len(set(titles)))
+
+    def test_cart_checkout_and_tracking_pages_are_noindex(self):
+        session = self.client.session
+        session["cart"] = [{"name": "Cake", "price": "180.00", "qty": 1}]
+        session.save()
+
+        for path in ("/cart/", "/checkout/", "/track/"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response["X-Robots-Tag"], "noindex, nofollow")
+                self.assertContains(response, 'name="robots" content="noindex, nofollow"')
 
 
 class OperationalWorkflowTests(TestCase):

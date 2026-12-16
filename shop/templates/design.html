@@ -1,4 +1,7 @@
-{% extends "base.html" %}{% block content %}<div class="split"><div id="cake" class="stage"></div><form method="post" action="{% url 'cart_add' %}" class="panel">{% csrf_token %}<h2>Design your cake</h2>
+{% extends "base.html" %}
+{% block title %}3D Cake Design Studio · Messack Bakes{% endblock %}
+{% block meta_description %}Design a custom cake in 3D by choosing tiers, sponge flavour, frosting colour and topper before ordering.{% endblock %}
+{% block content %}<div class="split"><div id="cake" class="stage"></div><form method="post" action="{% url 'cart_add' %}" class="panel">{% csrf_token %}<h2>Design your cake</h2>
 <label>Tiers<select name="tiers" id="tiers"><option>1</option><option selected>2</option><option>3</option></select></label>
 <label>Flavour<select name="flavour" id="flavour">{% for k,v in flavours.items %}<option value="{{ k }}" data-c="{{ v.0 }}" data-x="{{ v.1 }}">{{ k|title }}</option>{% endfor %}</select></label>
 <label>Frosting colour<input type="color" name="frosting" id="frosting" value="#ffffff"></label>

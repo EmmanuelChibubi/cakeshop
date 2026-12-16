@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% block title %}{{ p.name }} Cake · Messack Bakes{% endblock %}
+{% block meta_description %}{% if p.description %}{{ p.name }} cake from Messack Bakes. {{ p.description|striptags|truncatechars:120 }}{% else %}Explore the {{ p.name }} cake from Messack Bakes, view its 3D design and order online.{% endif %}{% endblock %}
 {% block content %}
 <div class="split">
   <div id="cake" class="stage" data-cfg='{{ cfg }}'></div>

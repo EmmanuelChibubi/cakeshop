@@ -29,6 +29,13 @@ TIER_PRICE = Decimal("150")
 FLAVOURS = {"vanilla": ("#f3e5ab", 0), "chocolate": ("#5a3825", 20), "red velvet": ("#9b1c2e", 30), "strawberry": ("#f4a6b7", 20)}
 TOPPERS = {"none": 0, "berries": 40, "flowers": 60, "candles": 15}
 
+def robots_txt(r):
+    site_url = settings.SITE_URL.rstrip("/")
+    return HttpResponse(
+        f"User-agent: *\nAllow: /\nSitemap: {site_url}/sitemap.xml\n",
+        content_type="text/plain",
+    )
+
 
 def home(r):
     return render(r, "home.html", {

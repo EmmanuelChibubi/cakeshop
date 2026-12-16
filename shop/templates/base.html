@@ -3,7 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>{% block title %}Messack Bakes · Artisan &amp; Corporate Cake Studio{% endblock %}</title>
+  <meta name="robots" content="{% if noindex %}noindex, nofollow{% else %}index, follow{% endif %}">
+  <title>{% block title %}Messack Bakes · Bespoke Cakes &amp; Event Catering{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Explore artisan cakes, custom cake design and event catering from Messack Bakes.{% endblock %}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <script type="application/ld+json">{{ bakery_json|safe }}</script>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'style.css' %}?v=20261215-2">
 </head>

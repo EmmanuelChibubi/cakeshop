@@ -19,7 +19,7 @@ services:
       - key: CSRF_ORIGINS
         value: https://messack-bakes.onrender.com
       - key: SITE_URL
-        value: https://messack-bakes.onrender.com
+        value: https://messack-bakes.pages.dev
       - key: LENCO_API_URL
         value: https://api.lenco.co/access/v2
       - key: LENCO_API_KEY

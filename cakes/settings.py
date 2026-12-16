@@ -6,16 +6,17 @@ DEBUG = os.environ.get("DEBUG", "1") == "1"
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "*").split(",")
 CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("CSRF_ORIGINS", "").split(",") if o]
 INSTALLED_APPS = ["django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
+    "django.contrib.sitemaps",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles", "shop"]
 MIDDLEWARE = ["django.middleware.security.SecurityMiddleware", "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware", "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware", "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "django.contrib.messages.middleware.MessageMiddleware"]
+    "django.contrib.messages.middleware.MessageMiddleware", "shop.middleware.SearchRobotsMiddleware"]
 ROOT_URLCONF = "cakes.urls"
 TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "DIRS": [], "APP_DIRS": True,
     "OPTIONS": {"context_processors": ["django.template.context_processors.request",
     "django.contrib.auth.context_processors.auth", "django.contrib.messages.context_processors.messages",
-    "shop.context.cart_count"]}}]
+    "shop.context.cart_count", "shop.context.seo"]}}]
 WSGI_APPLICATION = "cakes.wsgi.application"
 if os.environ.get("DB_NAME"):
     DATABASES = {"default": {"ENGINE": "django.db.backends.mysql", "NAME": os.environ["DB_NAME"],
@@ -35,7 +36,7 @@ USE_TZ = True
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
-SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000")
+SITE_URL = os.environ.get("SITE_URL", "https://messack-bakes.pages.dev")
 LENCO_API_URL = os.environ.get("LENCO_API_URL", "https://api.lenco.co/access/v2")
 LENCO_API_KEY = os.environ.get("LENCO_API_KEY", "")
 CURRENCY = os.environ.get("CURRENCY", "ZMW")
