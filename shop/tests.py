@@ -198,6 +198,7 @@ class SearchIndexingTests(TestCase):
         response = self.client.get("/sitemap.xml")
 
         self.assertEqual(response.status_code, 200)
+        self.assertNotIn("X-Robots-Tag", response)
         namespace = {"sitemap": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         urls = [
             node.text

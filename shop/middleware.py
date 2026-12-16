@@ -18,6 +18,8 @@ class SearchRobotsMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
-        if is_noindex_path(request.path):
+        if request.path == "/sitemap.xml":
+            response.headers.pop("X-Robots-Tag", None)
+        elif is_noindex_path(request.path):
             response["X-Robots-Tag"] = "noindex, nofollow"
         return response
